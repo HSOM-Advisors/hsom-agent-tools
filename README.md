@@ -45,18 +45,20 @@ flowchart TD
 | Capability / Module | Category | Reads From | Writes To | Shared Modules / Contracts | Technical Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `rules/AGENTS.md` | Always-On Rule | `plugin.json`, workspace context | Active Antigravity rule set | Routes to all 6 `skills/*` | [rules/README.md](./rules/README.md) |
-| `hsom-advisory-context` | Skill | `HSOM_General/GEMINI.md` (origin) | Advisory recommendations | Pairs w/ `feature-cost-economics` | [README.md](./skills/hsom-advisory-context/README.md) |
+| `hsom-advisory-context` | Skill | Workspace context, vendor & ecosystem specs | Advisory recommendations | Pairs w/ `feature-cost-economics` | [README.md](./skills/hsom-advisory-context/README.md) |
 | `traceability-and-diagrams` | Skill | Root Dependency Matrix, sibling `README.md` | 4-diagram module `README.md`, Matrix, `/plan` | Pairs w/ `diataxis-documentation`, `multi-agent-orchestration` | [README.md](./skills/traceability-and-diagrams/README.md) |
 | `diataxis-documentation` | Skill | Root `README.md`, `docs/*` | `docs/README.md`, quadrant guides | Pairs w/ `traceability-and-diagrams` | [README.md](./skills/diataxis-documentation/README.md) |
 | `feature-cost-economics` | Skill | Dependencies, API pricing, `LICENSE` | `/plan` Tier 0–2 cost & license table | Pairs w/ `hsom-advisory-context` | [README.md](./skills/feature-cost-economics/README.md) |
 | `language-coding-standards` | Skill (Dispatcher) | Active file extensions, `references/*.md` | Language-compliant code & docstrings | Inherits `rules/AGENTS.md` §2 | [README.md](./skills/language-coding-standards/README.md) |
 | `multi-agent-orchestration` | Skill | Task scope, coupled sibling list | Partitioned subagent briefs | Pairs w/ `traceability-and-diagrams` | [README.md](./skills/multi-agent-orchestration/README.md) |
+| `tests/validate_plugin.py` | Validation / CI | `plugin.json`, `rules/`, `skills/`, `docs/`, `README.md` | Stdout report & CI exit status | Triggered by `.github/workflows/validate.yml` | [tests/README.md](./tests/README.md) |
 
 ## Documentation (Diátaxis)
 
 - **[docs/README.md](./docs/README.md)** — Full Diátaxis documentation index:
   - **Tutorial**: [Onboarding a Repository](./docs/tutorials/onboarding-a-repository.md)
-  - **How-To**: [Adding Language & Domain Skills](./docs/how-to/adding-language-and-domain-skills.md)
+  - **How-To**: [Adding Language & Domain Skills](./docs/how-to/adding-language-and-domain-skills.md) · [Preparing a Public Open-Source Repository](./docs/how-to/preparing-public-open-source-repo.md)
   - **Reference**: [Customization, Matrix & Diagram Contracts](./docs/reference/customization-and-matrix-contracts.md)
   - **Explanation**: [Progressive Disclosure, Licensing & Blast-Radius Architecture](./docs/explanation/progressive-disclosure-architecture.md)
 - **Manifest**: [plugin.json](./plugin.json) | **License**: [MPL-2.0](./LICENSE) | **Icon**: [assets/logo.svg](./assets/logo.svg)
+- **Governance**: [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md)

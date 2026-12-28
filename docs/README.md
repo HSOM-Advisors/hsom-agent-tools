@@ -7,6 +7,7 @@ All repository-level guides follow the **Diátaxis framework**, keeping each fil
 
 ## How-To Guides *(Task-Oriented)*
 - [Adding Language and Domain Skills](./how-to/adding-language-and-domain-skills.md) — Recipe for adding a new language reference file or authoring a new skill with its 4-diagram `README.md` and Dependency Matrix row.
+- [Preparing a Public Open-Source Repository](./how-to/preparing-public-open-source-repo.md) — Checklist for separating private context, adding GitHub Community Health files, enabling Public-Hygiene CI, and configuring branch rulesets and repository security.
 
 ## Reference *(Information-Oriented)*
 - [Customization, Matrix & Diagram Contracts](./reference/customization-and-matrix-contracts.md) — Authoritative schemas for `plugin.json`, the 6-column Dependency Matrix, ISO 5807 / BPMN Mermaid shapes, Tier 0–2 Cost Table, and deterministic indexing opt-in conventions.
