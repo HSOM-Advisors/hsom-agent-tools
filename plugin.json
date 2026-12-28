@@ -1,0 +1,19 @@
+{
+  "name": "hsom-agent-tools",
+  "displayName": "HSOM Agent Tools",
+  "version": "1.0.0",
+  "description": "HSOM Advisors universal engineering governance plugin: clean-code guardrails, per-chat Git branching, Grill-Me + /plan approval gate, 3-tier bi-directional traceability with ISO/BPMN business process flows, deterministic indexing, MPL-2.0 open-source defaults, Tier 0-2 unit-economics analysis, and multi-agent orchestration.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "HSOM Advisors (Ashley Garner)"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HSOM-Advisors/hsom-agent-tools"
+  },
+  "suggestedPrompts": [
+    "Onboard this repository to HSOM Agent Tools standards and generate its Dependency Matrix",
+    "Run a Grill-Me discovery and produce an implementation_plan.md with ISO/BPMN Business Flow and Tier 0-2 Cost Analysis",
+    "Audit this module for 3-tier traceability, clean-code limits, and baseline README compliance"
+  ]
+}

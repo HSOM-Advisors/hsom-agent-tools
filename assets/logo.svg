@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="HSOM Agent Tools">
+  <!-- Transparent canvas with ~10% outer margin (safe box: 14..114) -->
+  <rect x="14" y="14" width="100" height="100" rx="22" fill="#0F2A38" stroke="#2DD4BF" stroke-width="4"/>
+  <!-- Architectural grid nodes representing traceability & modular governance -->
+  <line x1="36" y1="42" x2="64" y2="30" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+  <line x1="64" y1="30" x2="92" y2="42" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+  <line x1="36" y1="42" x2="64" y2="54" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="92" y1="42" x2="64" y2="54" stroke="#5EEAD4" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="64" cy="30" r="6" fill="#F59E0B"/>
+  <circle cx="36" cy="42" r="5" fill="#2DD4BF"/>
+  <circle cx="92" cy="42" r="5" fill="#2DD4BF"/>
+  <circle cx="64" cy="54" r="5" fill="#FFFFFF"/>
+  <!-- Divider bar -->
+  <line x1="28" y1="68" x2="100" y2="68" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.6" stroke-linecap="round"/>
+  <!-- High-contrast emblem typography -->
+  <text x="64" y="96" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="800" letter-spacing="2" fill="#FFFFFF">HSOM</text>
+</svg>
