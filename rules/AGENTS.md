@@ -11,7 +11,7 @@ These always-on rules govern every repository where the `hsom-agent-tools` plugi
 
 ## 2. Universal Code Cleanliness & Native IntelliSense Standards
 Apply these language-agnostic invariants across all source files:
-- **Function Length**: Hard limit of **20 lines** per function. Refactor longer logic into single-purpose helpers.
+- **Function Length**: Hard limit of **20 executable lines** per function (excluding native docstrings/docblocks). Refactor longer logic into single-purpose helpers.
 - **Argument Cap**: Maximum of **3 positional parameters** per function. Use a structured options/context object beyond 3.
 - **Horizontal Limit**: Strict maximum of **120 characters** per line.
 - **Cyclomatic Complexity**: No nested loops beyond **2 levels deep**.

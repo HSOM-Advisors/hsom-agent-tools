@@ -8,12 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Community Health and governance files: [CONTRIBUTING.md](./CONTRIBUTING.md), [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md), [SECURITY.md](./SECURITY.md), `.github/CODEOWNERS`, `.github/PULL_REQUEST_TEMPLATE.md`, and `.github/ISSUE_TEMPLATE/` forms.
-- Zero-dependency Python validation suite ([tests/validate_plugin.py](./tests/validate_plugin.py) + [tests/README.md](./tests/README.md)) covering 8 checks including a **Public-Hygiene Gate**.
+- Zero-dependency Python validation suite ([tests/validate_plugin.py](./tests/validate_plugin.py) + [tests/README.md](./tests/README.md)) covering 9 checks including a **Public-Hygiene Gate** and a self-enforcing **Python Standards AST Check**.
 - GitHub Actions CI workflow (`.github/workflows/validate.yml`) running with minimal `contents: read` permissions on pushes and pull requests to `main`.
 - Reusable Diátaxis How-To guide: [Preparing a Public Open-Source Repository](./docs/how-to/preparing-public-open-source-repo.md).
 
 ### Changed
 - Sanitized `skills/hsom-advisory-context/` and root `README.md` for public open-source distribution, separating confidential firm/client/principal context into a private companion plugin.
+- Clarified the 20-executable-line function limit (excluding native docstrings/docblocks) in `rules/AGENTS.md` and expanded `skills/language-coding-standards/references/python.md` to full JS/TS IntelliSense docstring parity.
 
 ## [1.0.0] - 2026-12-28
 
