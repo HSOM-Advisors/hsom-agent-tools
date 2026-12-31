@@ -1,13 +1,13 @@
 # Plugin Validation Suite (`tests/validate_plugin.py`)
 
 ## 1. Purpose & Description
-[validate_plugin.py](./validate_plugin.py) is a **Tier 0, zero-dependency** Python 3 standard-library validation suite enforcing structural integrity, documentation standards, symlink correctness, **public-repository hygiene**, and **Python clean-code & docstring parity** across `hsom-agent-tools`. It runs identically on developer workstations and inside GitHub Actions (`.github/workflows/validate.yml`).
+[validate_plugin.py](./validate_plugin.py) is a **Tier 0, zero-dependency** Python 3 standard-library validation suite enforcing structural integrity, strict Antigravity packaging hygiene, **cross-agent manifest parity**, **eval coverage**, **public-repository hygiene**, and **Python clean-code & docstring parity** across `hsom-agent-tools`. It runs identically on developer workstations and inside GitHub Actions (`.github/workflows/validate.yml` and `release.yml`).
 
 ## 2. General Architecture
 - **Runtime**: Python 3.10+ standard library only (`ast`, `dataclasses`, `json`, `pathlib`, `re`, `sys`). Zero third-party packages.
 - **Design Pattern**: Pure validator functions accepting an immutable `ValidationConfig` and returning immutable `CheckResult` objects aggregated into a `ValidationReport`.
 - **Self-Safety**: The Public-Hygiene Gate constructs sensitive matching tokens programmatically via tuple concatenation so the validator never triggers false positives against its own source code.
-- **Clean-Code & Docstring Parity**: Self-enforces HSOM limits (`<= 20` **executable** lines/function excluding docstrings, `<= 3` positional args, `<= 120` chars/line, `<= 2` nested loops, PEP 257 docstrings on every constant, class field, public function, and `_private` helper).
+- **No Circular Imports**: Check #9 extracts `GRADER_REGISTRY` keys from `tests/evals/graders.py` via `ast.parse` without executing or importing it.
 
 ## 3. Specific Technical Design
 
@@ -17,11 +17,13 @@
 | 2 | `validate_rules_file` | `rules/AGENTS.md` exists, `< 24,000` bytes, and omits YAML frontmatter. |
 | 3 | `validate_root_readme` | Root `README.md` stays at `<= 150` lines. |
 | 4 | `validate_skills` | Every directory under `skills/` has `SKILL.md` with matching YAML `name`, non-empty `description`, and co-located `README.md`. |
-| 5 | `validate_technical_readmes` | `rules/README.md`, every `skills/*/README.md`, and `tests/README.md` contain `>= 4` Mermaid blocks covering `flowchart`, `sequenceDiagram`, and `classDiagram`. |
+| 5 | `validate_technical_readmes` | `rules/README.md`, every `skills/*/README.md`, `scripts/README.md`, `tests/README.md`, and `tests/evals/README.md` contain `>= 4` Mermaid blocks covering `flowchart`, `sequenceDiagram`, and `classDiagram`. |
 | 6 | `validate_relative_links` | Every non-code-span relative Markdown link resolves on disk. |
-| 7 | `validate_symlinks` | Root `GEMINI.md` and `AGENTS.md` are symlinks resolving to `rules/AGENTS.md`. |
-| 8 | `validate_public_hygiene` | Non-binary committed text files contain zero forbidden private emails, local home paths, internal project IDs, legacy private dirs, or client vertical terms. |
-| 9 | `validate_python_standards` | Every `.py` file obeys line length `<= 120`, module/constant/class `Attributes:` docstrings, return annotations, `<= 20` executable lines (excluding docstrings), `<= 3` positional args, `<= 2` nested loops, and full `Args:`/`Returns:`/`Raises:` docstrings on all functions (public and `_` helpers). |
+| 7 | `validate_no_root_rule_files` | Root `AGENTS.md` and `GEMINI.md` are absent so `agy plugin validate --strict` passes with zero warnings. |
+| 8 | `validate_cross_agent_manifests` | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, and `gemini-extension.json` match `plugin.json` name/version and reference valid local paths. |
+| 9 | `validate_eval_coverage` | `tests/evals/scenarios.json` covers every skill 1:1, defines `>= 3` `rule_guardrail` scenarios, and references only registered graders. |
+| 10 | `validate_public_hygiene` | Non-binary committed text files contain zero forbidden private emails, local home paths, internal project IDs, legacy private dirs, or client vertical terms. |
+| 11 | `validate_python_standards` | Every `.py` file obeys line length `<= 120`, module/constant/class `Attributes:` docstrings, return annotations, `<= 20` executable lines (excluding docstrings), `<= 3` positional args, `<= 2` nested loops, and full `Args:`/`Returns:`/`Raises:` docstrings on all functions. |
 
 ## 4. Mermaid Diagrams
 
@@ -29,14 +31,14 @@
 
 ```mermaid
 flowchart TD
-    Start([Start: Local Check or Pull Request Triggered]) --> Compile[[Compile Check:<br/>python3 -m py_compile]]
-    Compile --> BuildCfg[Build ValidationConfig &<br/>HygieneRule Tuple]
-    BuildCfg --> Run9[[Execute 9 Pure Validator Functions<br/>incl. stdlib AST Audit]]
-    Run9 --> Aggregate[(ValidationReport)]
-    Aggregate --> PassGate{All 9 Checks Passed?}
-    PassGate -- Yes --> Exit0([End: Exit 0 — Ready for Review])
-    PassGate -- No --> PrintErr[/Print Actionable Failures/]
-    PrintErr --> Exit1([End: Exit 1 — Block Merge])
+    Start(["Start: Local Check, PR, or Release Tag"]) --> Compile[["Compile Check:<br/>python3 -m py_compile"]]
+    Compile --> BuildCfg["Build ValidationConfig &<br/>HygieneRule Tuple"]
+    BuildCfg --> Run11[["Execute 11 Pure Validator Functions<br/>incl. Manifest, Eval & AST Audits"]]
+    Run11 --> Aggregate[("ValidationReport")]
+    Aggregate --> PassGate{"All 11 Checks Passed?"}
+    PassGate -- "Yes" --> Exit0(["End: Exit 0 — Ready for Review"])
+    PassGate -- "No" --> PrintErr[/"Print Actionable Failures"/]
+    PrintErr --> Exit1(["End: Exit 1 — Block Merge"])
 ```
 
 ### 4.2 Sequence Diagram
@@ -47,19 +49,19 @@ sequenceDiagram
     actor Dev as Developer / CI Runner
     participant Main as main()
     participant Runner as run_all_checks()
-    participant Checks as 9 Validator Functions
+    participant Checks as 11 Validator Functions
     participant AST as stdlib ast.parse()
     participant FS as Repository Filesystem
 
     Dev->>Main: Execute python3 tests/validate_plugin.py
     Main->>Runner: Pass ValidationConfig(repo_root, thresholds, hygiene_rules)
-    loop For each validator (1..9)
+    loop For each validator (1..11)
         Runner->>Checks: Invoke validator(config)
-        Checks->>FS: Read target manifests, rules, READMEs, or *.py files
+        Checks->>FS: Read manifests, rules, READMEs, scenarios, or *.py
         FS-->>Checks: Return bytes / UTF-8 text
-        opt Check #9: validate_python_standards
-            Checks->>AST: Parse module AST & audit clean-code + docstring parity
-            AST-->>Checks: Return violations list
+        opt Checks #9 & #11 (AST Inspection)
+            Checks->>AST: Extract grader keys / audit Python standards
+            AST-->>Checks: Return keys or violations list
         end
         Checks-->>Runner: Return immutable CheckResult
     end
@@ -71,14 +73,15 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    Workflow[".github/workflows/<br/>validate.yml"] -->|"Runs"| Script["tests/validate_plugin.py"]
+    WF_Val[".github/workflows/<br/>validate.yml"] -->|"Runs"| Script["tests/validate_plugin.py"]
+    WF_Rel[".github/workflows/<br/>release.yml"] -->|"Runs"| Script
     Local["Developer CLI"] -->|"Runs"| Script
-    Script -->|"Reads"| Manifest["plugin.json & assets/"]
-    Script -->|"Reads"| Rules["rules/AGENTS.md &<br/>GEMINI.md / AGENTS.md symlinks"]
+    Script -->|"Reads"| Manifests["plugin.json &<br/>Cross-Agent Manifests"]
+    Script -->|"Verifies absent"| RootRules["Root AGENTS.md / GEMINI.md"]
     Script -->|"Reads"| Skills["skills/* & technical READMEs"]
-    Script -->|"Reads"| Docs["README.md & docs/**/*.md"]
+    Script -->|"Checks 1:1"| Evals["tests/evals/scenarios.json<br/>& graders.py"]
     Script -->|"Scans"| Hygiene["Public-Hygiene Regex Rules"]
-    Script -->|"AST-audits"| PyFiles["Repository *.py Files"]
+    Script -->|"AST-audits"| PyFiles["All Repository *.py Files"]
 ```
 
 ### 4.4 Class / Data Model Diagram
@@ -115,5 +118,5 @@ classDiagram
     }
 
     ValidationConfig "1" *-- "1..*" HygieneRule : configures
-    ValidationReport "1" *-- "9" CheckResult : aggregates
+    ValidationReport "1" *-- "11" CheckResult : aggregates
 ```

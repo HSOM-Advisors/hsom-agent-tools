@@ -1,0 +1,60 @@
+name: Behavioral Evals (Manual BYOK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_live:
+        description: "Invoke live agy CLI if available on runner (consumes BYOK credits)"
+        required: false
+        default: false
+        type: boolean
+      scenario:
+        description: "Optional single scenario ID to execute (blank runs all)"
+        required: false
+        default: ""
+        type: string
+      effort:
+        description: "Reasoning effort for live runs"
+        required: false
+        default: "low"
+        type: choice
+        options:
+          - low
+          - medium
+          - high
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: golden-evals
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run zero-credit dry-run validation and grader self-tests
+        run: python3 tests/evals/run_evals.py --dry-run
+
+      - name: Run optional live BYOK evaluation
+        if: ${{ github.event.inputs.run_live == 'true' }}
+        env:
+          SCENARIO: ${{ github.event.inputs.scenario }}
+          EFFORT: ${{ github.event.inputs.effort }}
+        run: |
+          if command -v agy >/dev/null 2>&1; then
+            if [ -n "${SCENARIO}" ]; then
+              python3 tests/evals/run_evals.py --runner agy --scenario "${SCENARIO}" --effort "${EFFORT}"
+            else
+              python3 tests/evals/run_evals.py --runner agy --effort "${EFFORT}"
+            fi
+          else
+            echo "agy CLI is not installed on this runner. Run live BYOK evals locally with:"
+            echo "  python3 tests/evals/run_evals.py --runner agy --effort ${EFFORT}"
+          fi

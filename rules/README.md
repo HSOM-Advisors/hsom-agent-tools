@@ -3,7 +3,7 @@
 ## 1. Purpose & Description
 [AGENTS.md](./AGENTS.md) is the **Tier 1 universal always-on governance specification** bundled by `hsom-agent-tools`. Whenever the plugin is enabled, Antigravity automatically merges `rules/AGENTS.md` into the active rule set of every workspace. It enforces HSOM Advisors' baseline invariants while keeping token overhead compact (~6 KB, well below the 24 KB per-file cap and 20,000-token global rules budget).
 
-Because this repository symlinks both `GEMINI.md` and `AGENTS.md` to `rules/AGENTS.md`, `hsom-agent-tools` also self-governs under the exact rules it distributes.
+`hsom-agent-tools` ships `rules/AGENTS.md` directly inside the plugin bundle so every workspace receives the exact governed rule set via `agy plugin install` (root `AGENTS.md` and `GEMINI.md` symlinks are intentionally omitted to keep `agy plugin validate --strict` warning-free).
 
 ## 2. General Architecture
 - **Delivery Mechanism**: Antigravity Plugin auto-ingestion via `~/.gemini/config/plugins/hsom-agent-tools/rules/AGENTS.md`.
@@ -70,8 +70,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    RepoSymlinks["GEMINI.md / AGENTS.md<br/>(Local Repo Symlinks)"] --> Core["rules/AGENTS.md<br/>(7 Universal Sections)"]
-    PluginLink["~/.gemini/config/plugins/<br/>hsom-agent-tools"] --> Core
+    PluginInstall["agy plugin install<br/>(hsom-agent-tools)"] --> Core["rules/AGENTS.md<br/>(7 Universal Sections)"]
     Core -->|"Routes advisory"| S1["hsom-advisory-context"]
     Core -->|"Routes diagrams/index"| S2["traceability-and-diagrams"]
     Core -->|"Routes docs/"| S3["diataxis-documentation"]

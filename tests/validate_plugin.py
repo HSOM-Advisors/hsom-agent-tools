@@ -52,8 +52,22 @@ FRONTMATTER_PATTERN: re.Pattern[str] = re.compile(r"^---\n(.*?)\n---\n", re.DOTA
 UPPER_CONST_PATTERN: re.Pattern[str] = re.compile(r"^[A-Z][A-Z0-9_]*$")
 """Regex identifying module-level `UPPER_CASE` constants requiring docstrings."""
 
-IGNORED_DIRS: frozenset[str] = frozenset({".git", "__pycache__"})
+IGNORED_DIRS: frozenset[str] = frozenset({".git", "__pycache__", "dist"})
 """Directory names skipped when enumerating repository source and text files."""
+
+CROSS_AGENT_MANIFESTS: tuple[str, ...] = (
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    ".cursor-plugin/plugin.json",
+    "gemini-extension.json",
+)
+"""Companion cross-agent manifest paths validated for name, version, and local path parity."""
+
+ROOT_RULE_FILES: tuple[str, ...] = ("AGENTS.md", "GEMINI.md")
+"""Root-level rule files forbidden so `agy plugin validate --strict` stays warning-free."""
+
+MIN_GUARDRAIL_SCENARIOS: int = 3
+"""Minimum number of end-to-end `rule_guardrail` scenarios required in `tests/evals/scenarios.json`."""
 
 BINARY_SUFFIXES: frozenset[str] = frozenset({".pyc", ".png", ".jpg", ".jpeg", ".webp"})
 """File extensions skipped during UTF-8 Public-Hygiene regex scans."""
@@ -355,7 +369,13 @@ def _technical_readme_paths(repo_root: Path) -> tuple[Path, ...]:
         Ordered tuple covering `rules/`, every skill, and `tests/` READMEs.
     """
     skill_readmes = sorted((repo_root / "skills").glob("*/README.md"))
-    return (repo_root / "rules" / "README.md", *skill_readmes, repo_root / "tests" / "README.md")
+    return (
+        repo_root / "rules" / "README.md",
+        *skill_readmes,
+        repo_root / "scripts" / "README.md",
+        repo_root / "tests" / "README.md",
+        repo_root / "tests" / "evals" / "README.md",
+    )
 
 
 def _check_readme_diagrams(repo_root: Path, path: Path, min_diagrams: int) -> list[str]:
@@ -445,25 +465,224 @@ def validate_relative_links(config: ValidationConfig) -> CheckResult:
     return make_result("Relative Links", f"{total} links checked", errors)
 
 
-def validate_symlinks(config: ValidationConfig) -> CheckResult:
-    """Verify `GEMINI.md` and `AGENTS.md` symlinks resolve to `rules/AGENTS.md`.
+def validate_no_root_rule_files(config: ValidationConfig) -> CheckResult:
+    """Verify root `AGENTS.md` and `GEMINI.md` are absent for strict validation.
 
     Args:
         config: Active validation configuration pointing at the repository root.
     Returns:
-        Check outcome confirming root self-governance symlinks stay intact.
+        Check outcome confirming strict Antigravity packaging stays warning-free.
     Remarks:
-        Ensures this repository self-governs under the exact rules it distributes.
+        Antigravity loads plugin rules solely from `rules/`; root files emit warnings.
     See Also:
-        tests/README.md — Check #7 (`validate_symlinks`).
+        tests/README.md — Check #7 (`validate_no_root_rule_files`).
     """
-    expected = (config.repo_root / "rules" / "AGENTS.md").resolve()
+    present = [name for name in ROOT_RULE_FILES if (config.repo_root / name).exists()
+               or (config.repo_root / name).is_symlink()]
+    errors = [f"{name}: remove from repo root (use rules/AGENTS.md)" for name in present]
+    return make_result("Clean Repo Root", "no root AGENTS.md/GEMINI.md", errors)
+
+
+def _load_json_dict(path: Path) -> tuple[dict[str, object] | None, str]:
+    """Read a JSON object from `path`, returning an error string if invalid.
+
+    Args:
+        path: Absolute filesystem path to the JSON file.
+    Returns:
+        Tuple of `(parsed_dict_or_none, error_message)`.
+    """
+    if not path.is_file():
+        return None, f"{path.name}: file not found"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return None, f"{path.name}: root must be a JSON object"
+    return data, ""
+
+
+def _check_manifest_path_field(repo_root: Path, label: str, target: object) -> list[str]:
+    """Verify a manifest relative path field resolves inside the repository.
+
+    Args:
+        repo_root: Resolved repository root path.
+        label: Diagnostic label identifying the manifest and field name.
+        target: Candidate relative path string extracted from manifest JSON.
+    Returns:
+        List containing an error message if `target` is missing on disk.
+    """
+    if not isinstance(target, str) or not target.strip():
+        return [f"{label}: expected non-empty path string"]
+    if not (repo_root / target).resolve().exists():
+        return [f"{label}: missing path '{target}'"]
+    return []
+
+
+def _check_single_companion(repo_root: Path, rel_path: str, expected: tuple[str, str]) -> list[str]:
+    """Check name, version, and path fields for one cross-agent manifest file.
+
+    Args:
+        repo_root: Resolved repository root path.
+        rel_path: Repository-relative path to the companion manifest JSON.
+        expected: Pair of `(plugin_name, plugin_version)` from `plugin.json`.
+    Returns:
+        List of parity or path validation errors for this manifest.
+    """
+    data, err = _load_json_dict(repo_root / rel_path)
+    if err or data is None:
+        return [f"{rel_path}: {err}"]
+    if rel_path.endswith("marketplace.json"):
+        return _check_marketplace_manifest((repo_root, rel_path), data, expected[0])
+    return _check_plugin_companion((repo_root, rel_path), data, expected)
+
+
+def _check_marketplace_manifest(
+    context: tuple[Path, str], data: dict[str, object], expected_name: str,
+) -> list[str]:
+    """Validate Claude marketplace catalog plugin entry name and source path.
+
+    Args:
+        context: Pair of `(repo_root, rel_path)` for path resolution and labels.
+        data: Parsed JSON dictionary for `.claude-plugin/marketplace.json`.
+        expected_name: Canonical `name` declared in `plugin.json`.
+    Returns:
+        List of validation errors found in the marketplace manifest.
+    """
+    repo_root, rel_path = context
+    plugins = data.get("plugins")
+    if not isinstance(plugins, list) or not plugins or not isinstance(plugins[0], dict):
+        return [f"{rel_path}: plugins[0] entry missing"]
+    entry = plugins[0]
+    errors = [] if entry.get("name") == expected_name else [f"{rel_path}: name mismatch"]
+    return errors + _check_manifest_path_field(repo_root, f"{rel_path}:source", entry.get("source"))
+
+
+def _check_plugin_companion(
+    context: tuple[Path, str], data: dict[str, object], expected: tuple[str, str],
+) -> list[str]:
+    """Validate non-marketplace companion manifest name, version, and paths.
+
+    Args:
+        context: Pair of `(repo_root, rel_path)` for path resolution and labels.
+        data: Parsed JSON dictionary of the companion manifest.
+        expected: Pair of `(plugin_name, plugin_version)` from `plugin.json`.
+    Returns:
+        List of parity or path validation errors.
+    """
+    repo_root, rel_path = context
+    exp_name, exp_ver = expected
     errors: list[str] = []
-    for name in ("GEMINI.md", "AGENTS.md"):
-        link = config.repo_root / name
-        if not link.is_symlink() or link.resolve() != expected:
-            errors.append(f"{name} must be a symlink resolving to rules/AGENTS.md")
-    return make_result("Root Symlinks", "GEMINI.md & AGENTS.md", errors)
+    if data.get("name") != exp_name:
+        errors.append(f"{rel_path}: name '{data.get('name')}' != '{exp_name}'")
+    if data.get("version") != exp_ver:
+        errors.append(f"{rel_path}: version '{data.get('version')}' != '{exp_ver}'")
+    for field in ("skills", "logo", "contextFileName"):
+        if field in data:
+            errors.extend(_check_manifest_path_field(repo_root, f"{rel_path}:{field}", data[field]))
+    return errors
+
+
+def validate_cross_agent_manifests(config: ValidationConfig) -> CheckResult:
+    """Verify Claude, Cursor, and Gemini CLI manifests stay synced with `plugin.json`.
+
+    Args:
+        config: Active validation configuration pointing at the repository root.
+    Returns:
+        Check outcome across all companion manifests in `CROSS_AGENT_MANIFESTS`.
+    Remarks:
+        Prevents silent version drift across cross-agent distribution targets.
+    See Also:
+        tests/README.md — Check #8 (`validate_cross_agent_manifests`).
+    """
+    base, err = _load_json_dict(config.repo_root / "plugin.json")
+    if err or base is None:
+        return make_result("Cross-Agent Manifests", "base plugin.json invalid", [err or "invalid"])
+    expected = (str(base.get("name", "")), str(base.get("version", "")))
+    errors = [
+        item for rel_path in CROSS_AGENT_MANIFESTS
+        for item in _check_single_companion(config.repo_root, rel_path, expected)
+    ]
+    return make_result("Cross-Agent Manifests", f"{len(CROSS_AGENT_MANIFESTS)} manifests checked", errors)
+
+
+def _extract_grader_keys(graders_path: Path) -> set[str]:
+    """Read `GRADER_REGISTRY` keys from `graders.py` via AST without importing it.
+
+    Args:
+        graders_path: Path to `tests/evals/graders.py`.
+    Returns:
+        Set of registered grader kind string literals.
+    """
+    tree = ast.parse(graders_path.read_text(encoding="utf-8"), filename=str(graders_path))
+    for stmt in tree.body:
+        if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            if stmt.target.id == "GRADER_REGISTRY" and isinstance(stmt.value, ast.Dict):
+                return {k.value for k in stmt.value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+    return set()
+
+
+def _unknown_graders(raw: dict[str, object], known_graders: set[str]) -> list[str]:
+    """Return error strings for any unregistered grader declared on a scenario.
+
+    Args:
+        raw: Parsed JSON scenario dictionary.
+        known_graders: Set of grader keys registered in `GRADER_REGISTRY`.
+    Returns:
+        List containing one error string if unknown grader kinds are present.
+    """
+    graders = raw.get("graders", [])
+    items = graders if isinstance(graders, list) else []
+    unknown = [str(g.get("kind")) for g in items if isinstance(g, dict) and str(g.get("kind")) not in known_graders]
+    return [f"{raw.get('id', '?')}: unknown grader(s) {unknown}"] if unknown else []
+
+
+def _check_eval_scenarios(
+    scenarios: list[object], skill_names: set[str], known_graders: set[str],
+) -> list[str]:
+    """Validate 1:1 skill coverage, guardrail count, and grader registration.
+
+    Args:
+        scenarios: Parsed scenario list from `tests/evals/scenarios.json`.
+        skill_names: Set of directory names discovered under `skills/`.
+        known_graders: Set of grader keys extracted from `tests/evals/graders.py`.
+    Returns:
+        List of coverage, guardrail, or unknown-grader errors.
+    """
+    dicts = [raw for raw in scenarios if isinstance(raw, dict)]
+    covered = {str(raw.get("target_capability", "")) for raw in dicts if raw.get("category") == "skill"}
+    guardrails = sum(1 for raw in dicts if raw.get("category") == "rule_guardrail")
+    errors = [err for raw in dicts for err in _unknown_graders(raw, known_graders)]
+    missing = sorted(skill_names - covered)
+    if missing:
+        errors.append(f"skills missing eval scenario: {missing}")
+    if guardrails < MIN_GUARDRAIL_SCENARIOS:
+        errors.append(f"rule_guardrail scenarios {guardrails} < {MIN_GUARDRAIL_SCENARIOS}")
+    return errors
+
+
+def validate_eval_coverage(config: ValidationConfig) -> CheckResult:
+    """Verify every skill has a Golden Eval scenario and valid registered graders.
+
+    Args:
+        config: Active validation configuration pointing at the repository root.
+    Returns:
+        Check outcome for `tests/evals/scenarios.json` coverage invariants.
+    Remarks:
+        Gives contributors an objective CI check whenever a new skill is added.
+    See Also:
+        tests/README.md — Check #9 (`validate_eval_coverage`).
+    """
+    scen_path = config.repo_root / "tests" / "evals" / "scenarios.json"
+    graders_path = config.repo_root / "tests" / "evals" / "graders.py"
+    payload, err = _load_json_dict(scen_path)
+    if err or payload is None or not graders_path.is_file():
+        return make_result("Eval Coverage", "missing eval files", [err or "graders.py not found"])
+    scenarios = payload.get("scenarios")
+    if not isinstance(scenarios, list):
+        return make_result("Eval Coverage", "invalid scenarios", ["scenarios must be a JSON list"])
+    skills_root = config.repo_root / "skills"
+    skill_names = {p.name for p in skills_root.iterdir() if p.is_dir()} if skills_root.is_dir() else set()
+    known = _extract_grader_keys(graders_path)
+    errors = _check_eval_scenarios(scenarios, skill_names, known)
+    return make_result("Eval Coverage", f"{len(scenarios)} scenarios ({len(skill_names)} skills)", errors)
 
 
 def _iter_scannable_files(repo_root: Path) -> list[Path]:
@@ -802,12 +1021,12 @@ def validate_python_standards(config: ValidationConfig) -> CheckResult:
 
 
 def run_all_checks(config: ValidationConfig) -> ValidationReport:
-    """Execute all nine validation checks and return an aggregate report.
+    """Execute all eleven validation checks and return an aggregate report.
 
     Args:
         config: Active validation configuration passed into each check function.
     Returns:
-        Immutable `ValidationReport` summarizing all nine check outcomes.
+        Immutable `ValidationReport` summarizing all eleven check outcomes.
     Remarks:
         Central dispatch registry invoked by `main()`.
     See Also:
@@ -815,7 +1034,8 @@ def run_all_checks(config: ValidationConfig) -> ValidationReport:
     """
     validators = (
         validate_manifest, validate_rules_file, validate_root_readme, validate_skills,
-        validate_technical_readmes, validate_relative_links, validate_symlinks,
+        validate_technical_readmes, validate_relative_links, validate_no_root_rule_files,
+        validate_cross_agent_manifests, validate_eval_coverage,
         validate_public_hygiene, validate_python_standards,
     )
     return ValidationReport(results=tuple(fn(config) for fn in validators))

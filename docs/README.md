@@ -6,6 +6,7 @@ All repository-level guides follow the **Diátaxis framework**, keeping each fil
 - [Onboarding a Repository to HSOM Agent Tools](./tutorials/onboarding-a-repository.md) — Step-by-step walkthrough to link the plugin, create a lean local `GEMINI.md`, configure optional deterministic indexing, and bootstrap a Central Dependency Matrix.
 
 ## How-To Guides *(Task-Oriented)*
+- [Packaging, Distributing & Releasing](./how-to/packaging-and-releasing.md) — Installing/upgrading via `agy plugin install`, building checksummed release bundles, running BYOK Golden Evals, and installing on community-tested harnesses.
 - [Adding Language and Domain Skills](./how-to/adding-language-and-domain-skills.md) — Recipe for adding a new language reference file or authoring a new skill with its 4-diagram `README.md` and Dependency Matrix row.
 - [Preparing a Public Open-Source Repository](./how-to/preparing-public-open-source-repo.md) — Checklist for separating private context, adding GitHub Community Health files, enabling Public-Hygiene CI, and configuring branch rulesets and repository security.
 

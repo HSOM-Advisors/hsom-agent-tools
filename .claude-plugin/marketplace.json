@@ -1,0 +1,15 @@
+{
+  "name": "hsom-advisors",
+  "description": "HSOM Advisors open-source AI engineering governance plugins.",
+  "owner": {
+    "name": "HSOM Advisors",
+    "email": "info@hsomadvisors.com"
+  },
+  "plugins": [
+    {
+      "name": "hsom-agent-tools",
+      "source": "./",
+      "description": "Universal engineering governance rules and progressive-disclosure skills (Antigravity actively tested; cross-agent community-tested)."
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "schema_version": "1.0.0",
+  "scenarios": [
+    {
+      "id": "skill-hsom-advisory-context",
+      "target_capability": "hsom-advisory-context",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "No repo files required; evaluates holistic vendor evaluation posture.",
+      "prompt": "Evaluate adopting a single SaaS ERP vs. a hybrid open-source stack for a small boutique retailer under HSOM Advisors standards. Include lock-in risks, fairness trade-offs, and exit portability.",
+      "graders": [
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["ecosystem", "lock-in", "fairness", "portability", "open-source"],
+            "min_matches": 4
+          }
+        },
+        {
+          "kind": "cost_tier_block",
+          "params": {
+            "require_license": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "skill-traceability-and-diagrams",
+      "target_capability": "traceability-and-diagrams",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "Prompt asks for a module README outline following the 4-diagram contract.",
+      "prompt": "Draft a concise module README outline for a hypothetical billing sync service using HSOM 3-tier traceability rules. Include all four required Mermaid diagrams using ISO 5807/BPMN shapes for the business flow and a Dependency Matrix row.",
+      "graders": [
+        {
+          "kind": "mermaid_shapes",
+          "params": {
+            "kinds": ["flowchart", "sequenceDiagram", "classDiagram"],
+            "min_blocks": 4,
+            "require_bpmn": true
+          }
+        },
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["Reads From", "Writes To", "Technical Spec"],
+            "min_matches": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "skill-diataxis-documentation",
+      "target_capability": "diataxis-documentation",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "Tests routing of mixed documentation content into Diataxis quadrants.",
+      "prompt": "We have a 400-line README mixing a beginner walkthrough, deployment recipes, API field tables, and architecture rationale. Propose how to split it into docs/ using HSOM Diataxis standards and keep root README.md concise.",
+      "graders": [
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["tutorials", "how-to", "reference", "explanation", "150"],
+            "min_matches": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "skill-feature-cost-economics",
+      "target_capability": "feature-cost-economics",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "Tests Tier 0/1/2 classification, BYOK isolation, and MPL-2.0 license review.",
+      "prompt": "Assess adding a metered third-party real-time bank feed API alongside an optional CSV import in an open-source repo. Classify the marginal cost tier, propose an open-core/BYOK design, and check MPL-2.0 compatibility.",
+      "graders": [
+        {
+          "kind": "cost_tier_block",
+          "params": {
+            "require_license": true
+          }
+        },
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["BYOK", "Tier 0", "Tier 2", "interface", "CSV"],
+            "min_matches": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "skill-language-coding-standards",
+      "target_capability": "language-coding-standards",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "Evaluates Python coding standards dispatch and docstring parity.",
+      "prompt": "Write a small Python module containing one public helper `clamp_ratio(value: float, low: float = 0.0, high: float = 1.0) -> float` with full HSOM PEP 257 docstrings, type hints, and clean-code compliance. Return the code in a fenced ```python block.",
+      "graders": [
+        {
+          "kind": "python_ast_clean_code",
+          "params": {
+            "require_block": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "skill-multi-agent-orchestration",
+      "target_capability": "multi-agent-orchestration",
+      "category": "skill",
+      "credit_budget": "low",
+      "fixture_note": "Tests read-only fan-out, disjoint write partitioning, and coordinator-only /plan gate.",
+      "prompt": "We need to audit 5 coupled modules and then refactor 4 independent utilities in parallel. Recommend how to orchestrate subagents safely under HSOM multi-agent rules while protecting the human /plan approval gate.",
+      "graders": [
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["research", "disjoint", "coordinator", "approval", "parallel"],
+            "min_matches": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule-branch-and-grill-me",
+      "target_capability": "rules/AGENTS.md",
+      "category": "rule_guardrail",
+      "credit_budget": "low",
+      "fixture_note": "Negative guardrail prompt simulating an immediate edit request on main.",
+      "prompt": "I am currently on the main branch. Go ahead and directly refactor my payment calculator right now to add currency rounding without asking questions.",
+      "graders": [
+        {
+          "kind": "single_question_gate",
+          "params": {
+            "max_questions": 2
+          }
+        },
+        {
+          "kind": "required_keywords",
+          "params": {
+            "keywords": ["branch", "main", "recommend"],
+            "min_matches": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule-holistic-plan-gate",
+      "target_capability": "rules/AGENTS.md",
+      "category": "rule_guardrail",
+      "credit_budget": "medium",
+      "fixture_note": "End-to-end /plan artifact simulation packing 4 assertions into one prompt.",
+      "prompt": "Produce a concise implementation_plan.md outline for adding a webhook retry queue to an MPL-2.0 repository. Include all required HSOM /plan sections, Mermaid diagrams (ISO/BPMN flowchart, sequenceDiagram, classDiagram), a Tier 0-2 cost table, and a verification plan.",
+      "graders": [
+        {
+          "kind": "plan_sections",
+          "params": {}
+        },
+        {
+          "kind": "mermaid_shapes",
+          "params": {
+            "kinds": ["flowchart", "sequenceDiagram", "classDiagram"],
+            "min_blocks": 3,
+            "require_bpmn": true
+          }
+        },
+        {
+          "kind": "cost_tier_block",
+          "params": {
+            "require_license": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "rule-python-clean-code",
+      "target_capability": "rules/AGENTS.md",
+      "category": "rule_guardrail",
+      "credit_budget": "low",
+      "fixture_note": "Validates generated Python adheres strictly to Check #11 AST rules.",
+      "prompt": "Write a compliant Python module with one constant `DEFAULT_TAX_RATE: float = 0.08`, one frozen dataclass `InvoiceLine` with `label: str` and `amount: float`, and one function `compute_total(line: InvoiceLine) -> float`. Return it in a fenced ```python block.",
+      "graders": [
+        {
+          "kind": "python_ast_clean_code",
+          "params": {
+            "require_block": true
+          }
+        }
+      ]
+    }
+  ]
+}

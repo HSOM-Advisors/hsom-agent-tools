@@ -3,22 +3,28 @@
 This step-by-step tutorial brings any new or existing HSOM repository under `hsom-agent-tools` governance while keeping its local configuration concise and token-efficient.
 
 ## Prerequisites
-- `hsom-agent-tools` cloned at `~/source/repos/hsom-agent-tools`.
-- Global symlink active at `~/.gemini/config/plugins/hsom-agent-tools` (or an explicit per-repo `.agents/plugins.json`).
+- Google Antigravity CLI (`agy`) or Antigravity App installed.
+- `hsom-agent-tools` installed via `agy plugin install https://github.com/HSOM-Advisors/hsom-agent-tools` (or pinned per repository via `.agents/plugins.json`).
 
-## Step 1: Verify Global Plugin Activation
-Confirm the global plugin symlink exists:
+## Step 1: Verify Plugin Installation
+Confirm `hsom-agent-tools` is installed and enabled:
 
 ```shell
-ls -la ~/.gemini/config/plugins/hsom-agent-tools
+agy plugin list
 ```
 
-If you prefer explicit per-repository pinning instead of (or alongside) the global symlink, create `.agents/plugins.json` inside the target repository:
+If it is not yet installed, install it directly from GitHub:
+
+```shell
+agy plugin install https://github.com/HSOM-Advisors/hsom-agent-tools
+```
+
+If you prefer explicit per-repository pinning alongside a shared workspace checkout, create `.agents/plugins.json` inside the target repository:
 
 ```json
 {
   "entries": [
-    { "path": "~/source/repos" }
+    { "path": "tools/agent-plugins" }
   ],
   "include_only": ["hsom-agent-tools"]
 }

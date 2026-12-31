@@ -22,8 +22,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile validation suite
-        run: python3 -m py_compile tests/validate_plugin.py
+      - name: Compile Python modules
+        run: >-
+          python3 -m py_compile
+          tests/validate_plugin.py
+          scripts/build_release.py
+          tests/evals/graders.py
+          tests/evals/run_evals.py
 
-      - name: Run plugin validation suite
+      - name: Run 11-check Tier 0 validation suite
         run: python3 tests/validate_plugin.py
+
+      - name: Run Golden Eval harness dry-run self-tests
+        run: python3 tests/evals/run_evals.py --dry-run
+
+      - name: Verify release bundle packaging
+        run: python3 scripts/build_release.py --output-dir /tmp/dist-check
