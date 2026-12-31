@@ -6,6 +6,15 @@ Match the exact IDE IntelliSense depth expected of **TSDoc / JSDoc** in JS/TS:
   using modern Python 3.10+ syntax (`str | None`, `list[Item]`, `dict[str, int]`,
   `-> None`). Avoid bare `Any` or untyped dicts for domain objects — use
   `@dataclass(frozen=True)` or Pydantic models.
+- **No Complex Positional Tuples**: Use `tuple[Item, ...]` freely for
+  homogeneous immutable sequences. Limit fixed-length heterogeneous tuples
+  (`tuple[A, B]`) to at most **2 elements** with distinct, self-evident types;
+  never use fixed-length tuples with `>= 3` elements, nested fixed-length tuples
+  (`tuple[tuple[...], ...]`), or positional `tuple[...]` context bundles to work
+  around the 3-positional-argument cap. Replace 3+ fields, same-type pairs, and
+  parameter bundles with `@dataclass(frozen=True)` (documenting every field
+  under `Attributes:`), or `typing.NamedTuple` only when tuple unpacking or
+  indexing is strictly required.
 - **Every Function & Method (Public and `_private` Helpers)**: Include a
   Google-style PEP 257 docstring with:
   - A concise summary explaining *why* (never merely restating the name).

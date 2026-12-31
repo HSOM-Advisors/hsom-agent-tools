@@ -170,6 +170,44 @@ class ValidationReport:
         return all(item.passed for item in self.results)
 
 
+@dataclass(frozen=True)
+class ManifestTarget:
+    """Resolved target and canonical metadata for one cross-agent manifest check.
+
+    Attributes:
+        repo_root: Resolved repository root path containing the manifest file.
+        rel_path: Repository-relative path to the companion manifest JSON.
+        expected_name: Canonical plugin `name` declared in `plugin.json`.
+        expected_version: Canonical plugin `version` declared in `plugin.json`.
+    Remarks:
+        Replaces positional tuple bundles across manifest validation helpers.
+    See Also:
+        tests/README.md — Check #8 (`validate_cross_agent_manifests`).
+    """
+
+    repo_root: Path
+    rel_path: str
+    expected_name: str
+    expected_version: str
+
+
+@dataclass(frozen=True)
+class FunctionAuditContext:
+    """Shared file label and active thresholds for auditing one Python function.
+
+    Attributes:
+        label: Relative file path or synthetic name printed in violation messages.
+        config: Active `ValidationConfig` supplying clean-code thresholds.
+    Remarks:
+        Replaces a positional `(label, config)` tuple argument bundle.
+    See Also:
+        tests/README.md — Check #11 (`validate_python_standards`).
+    """
+
+    label: str
+    config: ValidationConfig
+
+
 def build_hygiene_rules() -> tuple[HygieneRule, ...]:
     """Assemble forbidden patterns via concatenation to avoid self-matching.
 
@@ -516,67 +554,56 @@ def _check_manifest_path_field(repo_root: Path, label: str, target: object) -> l
     return []
 
 
-def _check_single_companion(repo_root: Path, rel_path: str, expected: tuple[str, str]) -> list[str]:
+def _check_single_companion(target: ManifestTarget) -> list[str]:
     """Check name, version, and path fields for one cross-agent manifest file.
 
     Args:
-        repo_root: Resolved repository root path.
-        rel_path: Repository-relative path to the companion manifest JSON.
-        expected: Pair of `(plugin_name, plugin_version)` from `plugin.json`.
+        target: Immutable `ManifestTarget` carrying path and expected metadata.
     Returns:
         List of parity or path validation errors for this manifest.
     """
-    data, err = _load_json_dict(repo_root / rel_path)
+    data, err = _load_json_dict(target.repo_root / target.rel_path)
     if err or data is None:
-        return [f"{rel_path}: {err}"]
-    if rel_path.endswith("marketplace.json"):
-        return _check_marketplace_manifest((repo_root, rel_path), data, expected[0])
-    return _check_plugin_companion((repo_root, rel_path), data, expected)
+        return [f"{target.rel_path}: {err}"]
+    if target.rel_path.endswith("marketplace.json"):
+        return _check_marketplace_manifest(target, data)
+    return _check_plugin_companion(target, data)
 
 
-def _check_marketplace_manifest(
-    context: tuple[Path, str], data: dict[str, object], expected_name: str,
-) -> list[str]:
+def _check_marketplace_manifest(target: ManifestTarget, data: dict[str, object]) -> list[str]:
     """Validate Claude marketplace catalog plugin entry name and source path.
 
     Args:
-        context: Pair of `(repo_root, rel_path)` for path resolution and labels.
+        target: Immutable `ManifestTarget` carrying path and expected plugin name.
         data: Parsed JSON dictionary for `.claude-plugin/marketplace.json`.
-        expected_name: Canonical `name` declared in `plugin.json`.
     Returns:
         List of validation errors found in the marketplace manifest.
     """
-    repo_root, rel_path = context
     plugins = data.get("plugins")
     if not isinstance(plugins, list) or not plugins or not isinstance(plugins[0], dict):
-        return [f"{rel_path}: plugins[0] entry missing"]
+        return [f"{target.rel_path}: plugins[0] entry missing"]
     entry = plugins[0]
-    errors = [] if entry.get("name") == expected_name else [f"{rel_path}: name mismatch"]
-    return errors + _check_manifest_path_field(repo_root, f"{rel_path}:source", entry.get("source"))
+    errors = [] if entry.get("name") == target.expected_name else [f"{target.rel_path}: name mismatch"]
+    return errors + _check_manifest_path_field(target.repo_root, f"{target.rel_path}:source", entry.get("source"))
 
 
-def _check_plugin_companion(
-    context: tuple[Path, str], data: dict[str, object], expected: tuple[str, str],
-) -> list[str]:
+def _check_plugin_companion(target: ManifestTarget, data: dict[str, object]) -> list[str]:
     """Validate non-marketplace companion manifest name, version, and paths.
 
     Args:
-        context: Pair of `(repo_root, rel_path)` for path resolution and labels.
+        target: Immutable `ManifestTarget` carrying path and expected name/version.
         data: Parsed JSON dictionary of the companion manifest.
-        expected: Pair of `(plugin_name, plugin_version)` from `plugin.json`.
     Returns:
         List of parity or path validation errors.
     """
-    repo_root, rel_path = context
-    exp_name, exp_ver = expected
     errors: list[str] = []
-    if data.get("name") != exp_name:
-        errors.append(f"{rel_path}: name '{data.get('name')}' != '{exp_name}'")
-    if data.get("version") != exp_ver:
-        errors.append(f"{rel_path}: version '{data.get('version')}' != '{exp_ver}'")
+    if data.get("name") != target.expected_name:
+        errors.append(f"{target.rel_path}: name '{data.get('name')}' != '{target.expected_name}'")
+    if data.get("version") != target.expected_version:
+        errors.append(f"{target.rel_path}: version '{data.get('version')}' != '{target.expected_version}'")
     for field in ("skills", "logo", "contextFileName"):
         if field in data:
-            errors.extend(_check_manifest_path_field(repo_root, f"{rel_path}:{field}", data[field]))
+            errors.extend(_check_manifest_path_field(target.repo_root, f"{target.rel_path}:{field}", data[field]))
     return errors
 
 
@@ -595,10 +622,10 @@ def validate_cross_agent_manifests(config: ValidationConfig) -> CheckResult:
     base, err = _load_json_dict(config.repo_root / "plugin.json")
     if err or base is None:
         return make_result("Cross-Agent Manifests", "base plugin.json invalid", [err or "invalid"])
-    expected = (str(base.get("name", "")), str(base.get("version", "")))
+    exp_name, exp_ver = str(base.get("name", "")), str(base.get("version", ""))
     errors = [
         item for rel_path in CROSS_AGENT_MANIFESTS
-        for item in _check_single_companion(config.repo_root, rel_path, expected)
+        for item in _check_single_companion(ManifestTarget(config.repo_root, rel_path, exp_name, exp_ver))
     ]
     return make_result("Cross-Agent Manifests", f"{len(CROSS_AGENT_MANIFESTS)} manifests checked", errors)
 
@@ -942,32 +969,97 @@ def _check_fn_docstring(node: ast.FunctionDef | ast.AsyncFunctionDef, prefix: st
     return errors
 
 
+def _is_tuple_subscript(node: ast.AST) -> bool:
+    """Return True when `node` represents a `tuple[...]` subscript annotation.
+
+    Args:
+        node: AST node to inspect.
+    Returns:
+        True when `node` is a `Subscript` targeting the bare name `tuple`.
+    """
+    return isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == "tuple"
+
+
+def _is_homogeneous_tuple(elts: list[ast.expr]) -> bool:
+    """Return True when tuple slice elements match `tuple[T, ...]`.
+
+    Args:
+        elts: List of slice element AST expressions from a `tuple[...]` annotation.
+    Returns:
+        True when there are exactly two elements ending with an ellipsis literal.
+    """
+    return len(elts) == 2 and isinstance(elts[1], ast.Constant) and elts[1].value is Ellipsis
+
+
+def _tuple_violation(node: ast.Subscript, label: str) -> str | None:
+    """Check one `tuple[...]` AST subscript for complex positional usage.
+
+    Args:
+        node: Subscript AST node targeting `tuple`.
+        label: Relative file path label used in error messages.
+    Returns:
+        Actionable violation string, or `None` when the tuple annotation is idiomatic.
+    """
+    elts = list(node.slice.elts) if isinstance(node.slice, ast.Tuple) else [node.slice]
+    if _is_homogeneous_tuple(elts):
+        inner = elts[0]
+        if isinstance(inner, ast.Subscript) and _is_tuple_subscript(inner):
+            inner_elts = list(inner.slice.elts) if isinstance(inner.slice, ast.Tuple) else [inner.slice]
+            if not _is_homogeneous_tuple(inner_elts):
+                return f"{label}:{node.lineno}: nested fixed-length tuple; use @dataclass(frozen=True)"
+        return None
+    if len(elts) >= 3:
+        return (
+            f"{label}:{node.lineno}: fixed-length tuple has {len(elts)} elements "
+            "(max 2); use @dataclass(frozen=True)"
+        )
+    if any(_is_tuple_subscript(elt) for elt in elts):
+        return f"{label}:{node.lineno}: nested tuple annotation; use @dataclass(frozen=True)"
+    return None
+
+
+def _check_complex_tuples(tree: ast.Module, label: str) -> list[str]:
+    """Flag fixed-length tuples with 3+ elements or nested tuple annotations.
+
+    Args:
+        tree: Parsed module AST to walk for `tuple[...]` subscript nodes.
+        label: Relative file path label used in violation messages.
+    Returns:
+        List of tuple-readability violations found in `tree`.
+    """
+    violations = [
+        _tuple_violation(node, label)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Subscript) and _is_tuple_subscript(node)
+    ]
+    return [msg for msg in violations if msg is not None]
+
+
 def _check_single_function(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
     lines: list[str],
-    context: tuple[str, ValidationConfig],
+    context: FunctionAuditContext,
 ) -> list[str]:
     """Audit clean-code limits, typing, and docstring parity on one function.
 
     Args:
         node: Parsed function or method AST node.
         lines: Source file lines used to measure executable line count.
-        context: Pair of `(relative_file_label, active_validation_config)`.
+        context: Immutable `FunctionAuditContext` with label and thresholds.
     Returns:
         List of clean-code and docstring violations on this function.
     """
-    label, config = context
-    prefix = f"{label}:{node.lineno}: function '{node.name}'"
+    prefix = f"{context.label}:{node.lineno}: function '{node.name}'"
     exec_lines = _executable_line_count(node, lines)
     errors = _check_fn_docstring(node, prefix)
     if node.returns is None:
         errors.append(f"{prefix} missing return type annotation")
-    if exec_lines > config.max_fn_lines:
-        errors.append(f"{prefix} has {exec_lines} executable lines (max {config.max_fn_lines})")
-    if _positional_count(node) > config.max_pos_args:
-        errors.append(f"{prefix} exceeds {config.max_pos_args} positional args")
-    if _max_loop_depth(node) > config.max_loop_depth:
-        errors.append(f"{prefix} exceeds loop depth {config.max_loop_depth}")
+    if exec_lines > context.config.max_fn_lines:
+        errors.append(f"{prefix} has {exec_lines} executable lines (max {context.config.max_fn_lines})")
+    if _positional_count(node) > context.config.max_pos_args:
+        errors.append(f"{prefix} exceeds {context.config.max_pos_args} positional args")
+    if _max_loop_depth(node) > context.config.max_loop_depth:
+        errors.append(f"{prefix} exceeds loop depth {context.config.max_loop_depth}")
     return errors
 
 
@@ -983,7 +1075,7 @@ def audit_python_source(source: str, label: str, config: ValidationConfig) -> li
     Remarks:
         Exposed as a pure helper so CI and unit tests can audit synthetic source strings.
     See Also:
-        tests/README.md — Check #9 (`validate_python_standards`).
+        tests/README.md — Check #11 (`validate_python_standards`).
     """
     tree = ast.parse(source, filename=label)
     lines = source.splitlines()
@@ -992,9 +1084,11 @@ def audit_python_source(source: str, label: str, config: ValidationConfig) -> li
         errors.append(f"{label}:1: missing module docstring")
     errors.extend(_check_constant_docstrings(tree, label))
     errors.extend(_check_class_docstrings(tree, label))
+    errors.extend(_check_complex_tuples(tree, label))
+    context = FunctionAuditContext(label=label, config=config)
     funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
     for fn in funcs:
-        errors.extend(_check_single_function(fn, lines, (label, config)))
+        errors.extend(_check_single_function(fn, lines, context))
     return errors
 
 

@@ -23,7 +23,7 @@
 | 8 | `validate_cross_agent_manifests` | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json`, and `gemini-extension.json` match `plugin.json` name/version and reference valid local paths. |
 | 9 | `validate_eval_coverage` | `tests/evals/scenarios.json` covers every skill 1:1, defines `>= 3` `rule_guardrail` scenarios, and references only registered graders. |
 | 10 | `validate_public_hygiene` | Non-binary committed text files contain zero forbidden private emails, local home paths, internal project IDs, legacy private dirs, or client vertical terms. |
-| 11 | `validate_python_standards` | Every `.py` file obeys line length `<= 120`, module/constant/class `Attributes:` docstrings, return annotations, `<= 20` executable lines (excluding docstrings), `<= 3` positional args, `<= 2` nested loops, and full `Args:`/`Returns:`/`Raises:` docstrings on all functions. |
+| 11 | `validate_python_standards` | Every `.py` file obeys line length `<= 120`, module/constant/class `Attributes:` docstrings, return annotations, `<= 20` executable lines (excluding docstrings), `<= 3` positional args, `<= 2` nested loops, **no complex positional tuples** (`<= 2` fixed-length elements, no nested fixed-length tuples), and full `Args:`/`Returns:`/`Raises:` docstrings on all functions. |
 
 ## 4. Mermaid Diagrams
 

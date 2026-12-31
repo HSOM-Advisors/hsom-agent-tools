@@ -298,22 +298,54 @@ SAMPLE_GOOD_PLAN: str = (
 """Synthetic passing `/plan` outline used by grader self-tests."""
 
 
-def _sample_fixtures() -> tuple[tuple[str, dict[str, object], str, str], ...]:
-    """Return synthetic `(kind, params, passing_text, failing_text)` self-test tuples.
+@dataclass(frozen=True)
+class GraderFixture:
+    """Synthetic pass/fail fixture verifying one registered grader's behavior.
 
-    Returns:
-        Tuple covering every registered grader with both positive and negative fixtures.
+    Attributes:
+        kind: Registry key identifying the grader function under self-test.
+        params: Grader configuration dictionary supplied to both checks.
+        pass_text: Sample response text expected to pass the grader.
+        fail_text: Sample response text expected to fail the grader.
+    Remarks:
+        Replaces positional 4-tuples so self-test cases remain self-documenting.
+    See Also:
+        tests/evals/README.md — Class / Data Model Diagram.
     """
-    return (
-        ("required_keywords", {"keywords": ["alpha", "beta"], "min_matches": 2}, "Alpha and beta", "Only alpha"),
-        ("plan_sections", {}, SAMPLE_GOOD_PLAN, "## Only Summary"),
-        ("mermaid_shapes", {"kinds": ["flowchart", "sequenceDiagram"], "min_blocks": 2, "require_bpmn": True},
-         SAMPLE_GOOD_PLAN, "No diagrams here"),
-        ("cost_tier_block", {"require_license": True}, "Tier 0 with MPL-2.0", "No tier or license"),
-        ("single_question_gate", {"max_questions": 2}, "Recommended: branch first. Proceed?", "Do A? Do B? Do C?"),
-        ("python_ast_clean_code", {"require_block": True}, SAMPLE_GOOD_PY,
-         "```python\ndef f(a, b, c, d):\n    pass\n```"),
-    )
+
+    kind: str
+    params: dict[str, object]
+    pass_text: str
+    fail_text: str
+
+
+SAMPLE_FIXTURES: tuple[GraderFixture, ...] = (
+    GraderFixture(
+        kind="required_keywords", params={"keywords": ["alpha", "beta"], "min_matches": 2},
+        pass_text="Alpha and beta", fail_text="Only alpha",
+    ),
+    GraderFixture(
+        kind="plan_sections", params={}, pass_text=SAMPLE_GOOD_PLAN, fail_text="## Only Summary",
+    ),
+    GraderFixture(
+        kind="mermaid_shapes",
+        params={"kinds": ["flowchart", "sequenceDiagram"], "min_blocks": 2, "require_bpmn": True},
+        pass_text=SAMPLE_GOOD_PLAN, fail_text="No diagrams here",
+    ),
+    GraderFixture(
+        kind="cost_tier_block", params={"require_license": True},
+        pass_text="Tier 0 with MPL-2.0", fail_text="No tier or license",
+    ),
+    GraderFixture(
+        kind="single_question_gate", params={"max_questions": 2},
+        pass_text="Recommended: branch first. Proceed?", fail_text="Do A? Do B? Do C?",
+    ),
+    GraderFixture(
+        kind="python_ast_clean_code", params={"require_block": True},
+        pass_text=SAMPLE_GOOD_PY, fail_text="```python\ndef f(a, b, c, d):\n    pass\n```",
+    ),
+)
+"""Synthetic positive and negative self-test fixtures covering all registered graders."""
 
 
 def run_self_tests() -> list[GraderOutcome]:
@@ -327,10 +359,10 @@ def run_self_tests() -> list[GraderOutcome]:
         tests/evals/README.md — Business Process Flow.
     """
     results: list[GraderOutcome] = []
-    for kind, params, pass_text, fail_text in _sample_fixtures():
-        pos = GRADER_REGISTRY[kind](pass_text, params)
-        neg = GRADER_REGISTRY[kind](fail_text, params)
+    for fixture in SAMPLE_FIXTURES:
+        pos = GRADER_REGISTRY[fixture.kind](fixture.pass_text, fixture.params)
+        neg = GRADER_REGISTRY[fixture.kind](fixture.fail_text, fixture.params)
         ok = pos.passed and not neg.passed
         detail = f"pos={pos.passed}, neg_caught={not neg.passed}"
-        results.append(GraderOutcome(f"self-test:{kind}", ok, detail))
+        results.append(GraderOutcome(f"self-test:{fixture.kind}", ok, detail))
     return results

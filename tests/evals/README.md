@@ -128,6 +128,14 @@ classDiagram
         +tuple~GraderOutcome~ outcomes
     }
 
+    class GraderFixture {
+        +str kind
+        +dict~str, object~ params
+        +str pass_text
+        +str fail_text
+    }
+
     EvalScenario "1" *-- "1..*" GraderSpec : declares
     ScenarioResult "1" *-- "1..*" GraderOutcome : records
+    GraderFixture ..> GraderOutcome : self-tests
 ```
