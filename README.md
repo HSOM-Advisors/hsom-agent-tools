@@ -1,6 +1,6 @@
 # HSOM Agent Tools (`hsom-agent-tools`)
 
-**HSOM Advisors' single, version-controlled AI Engineering Governance Plugin** providing universal engineering governance across every repository: clean-code invariants, native IDE docstrings, per-chat Git branching, the Grill-Me + `/plan` human approval gate, 3-tier bi-directional traceability with **ISO 5807 / BPMN** Business Process Flows, deterministic indexing, **`MPL-2.0`** open-source defaults, Tier 0–2 feature cost analysis, and multi-agent orchestration.
+**HSOM Advisors' AI Engineering Governance Plugin** providing universal engineering governance across every repository: clean-code invariants, native IDE docstrings, per-chat Git branching, the Grill-Me + `/plan` human approval gate, 3-tier bi-directional traceability with **ISO 5807 / BPMN** Business Process Flows, deterministic indexing, **`MPL-2.0`** open-source defaults, Tier 0–2 feature cost analysis, and multi-agent orchestration.
 
 Licensed under the **[Mozilla Public License 2.0 (MPL-2.0)](./LICENSE)**.
 
