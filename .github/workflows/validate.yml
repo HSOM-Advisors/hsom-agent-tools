@@ -13,9 +13,11 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
