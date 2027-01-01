@@ -60,3 +60,19 @@ To opt a repository into automated symbol indexing, declare the exact command in
 - **Per-File Cap**: `24,000` bytes (`rules/AGENTS.md` after expanding any `@[label](path)` includes).
 - **Global Aggregate Budget**: `20,000` tokens across all always-on and global rules.
 - **Root `README.md` Target**: `≤150` lines to preserve on-demand reading efficiency.
+
+## 7. Cross-Agent Manifest Parity Contracts
+All companion manifests must mirror `plugin.json`'s canonical `name` and `version` (enforced by Tier 0 Check #8 in `tests/validate_plugin.py`):
+
+| Harness | Manifest Path | Required Synced Fields | Support Status |
+| :--- | :--- | :--- | :--- |
+| Antigravity | `plugin.json` | Canonical `name`, `version` (10 allowed keys) | Native / Actively Tested |
+| Claude Code | `.claude-plugin/plugin.json` | `name`, `version`, `skills: "./skills"` | Packaged / Community-Tested |
+| Claude Marketplace | `.claude-plugin/marketplace.json` | `plugins[0].name`, `plugins[0].source: "./"` | Packaged / Community-Tested |
+| Cursor | `.cursor-plugin/plugin.json` | `name`, `version`, `logo: "assets/logo.svg"` | Packaged / Community-Tested |
+| Gemini CLI | `gemini-extension.json` | `name`, `version`, `contextFileName: "rules/AGENTS.md"` | Packaged / Community-Tested |
+
+Root `AGENTS.md` and `GEMINI.md` files/symlinks are intentionally excluded (Check #7) so `agy plugin validate --strict` passes with zero warnings.
+
+## 8. Golden Eval Scenario Schema (`tests/evals/scenarios.json`)
+Every entry in `scenarios[]` declares `id`, `target_capability`, `category` (`skill` or `rule_guardrail`), `credit_budget` (`low` or `medium`), `fixture_note`, `prompt`, and `graders[]` (`{"kind": "<registered_grader>", "params": {...}}`). Tier 0 Check #9 enforces 1:1 skill coverage across `skills/*`, at least 3 `rule_guardrail` scenarios, and valid registered graders.

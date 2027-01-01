@@ -1,0 +1,51 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package (e.g., v1.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build-and-publish
+    runs-on: ubuntu-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run 11-check Tier 0 validation suite
+        run: python3 tests/validate_plugin.py
+
+      - name: Build deterministic release archives
+        env:
+          TAG_INPUT: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          VERSION="${TAG_INPUT#v}"
+          python3 scripts/build_release.py --expected-version "${VERSION}" --output-dir dist
+
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_INPUT: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "${TAG_INPUT}" >/dev/null 2>&1; then
+            gh release upload "${TAG_INPUT}" dist/hsom-agent-tools-v*.tar.gz dist/hsom-agent-tools-v*.zip dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG_INPUT}" dist/hsom-agent-tools-v*.tar.gz dist/hsom-agent-tools-v*.zip dist/SHA256SUMS.txt --title "${TAG_INPUT}" --generate-notes
+          fi

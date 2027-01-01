@@ -1,0 +1,45 @@
+name: Feature / Skill Proposal
+description: Propose a new skill, language reference, or rule update before opening a PR (Issue-First policy).
+title: "[Proposal]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `hsom-agent-tools` follows an **Issue-First, Maintainer-Controlled** workflow. Aligning here prevents wasted effort and keeps always-on rules lean.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Business Intent
+      description: What recurring engineering problem does this solve?
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Proposed Change Type
+      options:
+        - Language Reference (`skills/language-coding-standards/references/`)
+        - New Progressive-Disclosure Skill (`skills/`)
+        - Always-On Rule Change (`rules/AGENTS.md`)
+        - Documentation / Guide (`docs/`)
+        - Validation / CI (`tests/` or `.github/`)
+    validations:
+      required: true
+  - type: dropdown
+    id: cost_tier
+    attributes:
+      label: Marginal Cost Tier Impact
+      options:
+        - Tier 0 (Zero Marginal Cost / local or user quota)
+        - Tier 1 (Negligible Shared Ops)
+        - Tier 2 (Metered / Paid Third-Party — requires BYOK/adapter design)
+    validations:
+      required: true
+  - type: textarea
+    id: blast_radius
+    attributes:
+      label: Token Budget, License & Blast-Radius Notes
+      description: Note any dependency licenses (must be compatible with MPL-2.0), rule size impact, and coupled skills/docs.
+    validations:
+      required: true

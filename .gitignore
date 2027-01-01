@@ -1,0 +1,6 @@
+*.code-workspace
+dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+tests/evals/results/

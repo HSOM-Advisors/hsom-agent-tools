@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a broken link, invalid diagram, rule conflict, or validator defect.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For security vulnerabilities or accidental secret exposure, please **do not** use this form — follow `SECURITY.md` instead.
+  - type: input
+    id: component
+    attributes:
+      label: Affected File or Module
+      placeholder: e.g., skills/traceability-and-diagrams/README.md or tests/validate_plugin.py
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the defect and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce / Validator Output
+      render: shell
+    validations:
+      required: false
